@@ -1,5 +1,5 @@
 {
-  "_note": "Palettes as data. vallarian is the house palette; acme and globex are sample palettes for illustration (fictional colours). `font` is what the card renders with (fonts/ holds Inter and JetBrains Mono).",
+  "_note": "Palettes as data. vallarian is the house palette; acme and globex are sample palettes for illustration (sample colours). `font` is what the card renders with (fonts/ holds Inter and JetBrains Mono).",
   "vallarian": {
     "name": "VALLARIAN",
     "bg": "#000000",
