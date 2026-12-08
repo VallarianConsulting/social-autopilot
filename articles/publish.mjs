@@ -1,6 +1,6 @@
 // publish PREP, and nothing else. Spec line 26: Medium's API is officially unsupported, so articles
 // publish on our own site first and Medium gets them through "Import a story" with the canonical link back. The
-// owners table puts our publish adapters with Lorne, so this module hands over a payload and sends nothing: there
+// owners table puts our publish adapters with the publishing operator, so this module hands over a payload and sends nothing: there
 // is no fetch in this file, and fact 7 of the lane tests asserts that stays true.
 //
 // the payload carries `canonical_url` and a CONTENT HASH for the gate, so the approval is
@@ -45,6 +45,6 @@ export function publishPrep({ article, seo, site, publication, item_id }) {
       publication: publication ?? null,
       note: 'Medium imports the story with the canonical link back; its API is unsupported (spec line 26), so nothing is posted from here',
     },
-    will_not: 'post or send anything: Lorne owns our publish adapters, and Medium has no supported API',
+    will_not: 'post or send anything: the publishing operator owns our publish adapters, and Medium has no supported API',
   };
 }
