@@ -39,9 +39,9 @@ test('fact 3 — an https base carrying a path produces canonical = base + / + s
   const a = seoPass({ title: 'Nurse shirts and trademarks', description: 'What the search cards do not tell you.', site: 'https://www.acme.example/blog' });
   assert.equal(a.ok, true);
   assert.equal(a.canonical, 'https://www.acme.example/blog/nurse-shirts-and-trademarks');
-  const b = seoPass({ title: 'Nurse shirts and trademarks', description: 'What the search cards do not tell you.', site: 'https://www.vallaryn.com/vallarian/blog/' });
+  const b = seoPass({ title: 'Nurse shirts and trademarks', description: 'What the search cards do not tell you.', site: 'https://www.example.com/vallarian/blog/' });
   assert.equal(b.ok, true);
-  assert.equal(b.canonical, 'https://www.vallaryn.com/vallarian/blog/nurse-shirts-and-trademarks/');
+  assert.equal(b.canonical, 'https://www.example.com/vallarian/blog/nurse-shirts-and-trademarks/');
 });
 
 test('fact 4 — articleRun with a TBD brand refuses and writes NOTHING to the store', () => {
@@ -96,7 +96,7 @@ test('fact 6 — the live brands.json: every brand\'s canonical base is a routed
   // reason to go back to guessing.
   assert.equal(String(brands.globex?.site), 'https://www.globex.example/journal', 'globex: /journal is the confirmed route');
   if (brands.vallarian) {
-    assert.equal(String(brands.vallarian.site), 'https://www.vallaryn.com/vallarian/blog', 'vallarian: the blog route');
+    assert.equal(String(brands.vallarian.site), 'https://www.example.com/vallarian/blog', 'vallarian: the blog route');
   }
 });
 
@@ -141,15 +141,15 @@ test('fact 8 — the live brands.json: globex carries the Journal rss.xml in its
 });
 
 // the canonical the engine writes must be the exact URL the site serves as canonical.
-// vallaryn.com serves /vallarian/blog/<slug>/ (its own <link rel="canonical"> ends in a slash); acme.example
+// example.com serves /vallarian/blog/<slug>/ (its own <link rel="canonical"> ends in a slash); acme.example
 // serves /blog/<slug> with none. One rule for every brand writes the wrong URL for one of them.
 import { canonicalFor } from '../articles/seo.mjs';
 import { postJsonFromRecord as vallarianPost, publishItem as vallarianPublishItem } from '../articles/vallarian-publish.mjs';
 
 test('vallarian: the engine canonical equals the URL vallarian-publish serves (trailing slash)', () => {
-  const seo = seoPass({ title: 'The first workflow to automate', description: 'Where AI automation pays off first.', site: 'https://www.vallaryn.com/vallarian/blog' });
+  const seo = seoPass({ title: 'The first workflow to automate', description: 'Where AI automation pays off first.', site: 'https://www.example.com/vallarian/blog' });
   assert.equal(seo.ok, true);
-  assert.equal(seo.canonical, 'https://www.vallaryn.com/vallarian/blog/the-first-workflow-to-automate/');
+  assert.equal(seo.canonical, 'https://www.example.com/vallarian/blog/the-first-workflow-to-automate/');
   const store = openStore(join('/tmp', `cr-vall-${process.pid}-${Date.now()}.db`));
   store.writeItem('art-x', 'article', {
     kind: 'article', state: 'pending', slug: seo.slug, title: seo.title, body: 'b [1]', canonical_url: seo.canonical,
@@ -167,7 +167,7 @@ test('acme: the engine canonical has no trailing slash (the live page names /blo
 });
 
 test('a base trailing slash never changes the result, and the brand config can override an unlisted base', () => {
-  assert.equal(canonicalFor('https://www.vallaryn.com/vallarian/blog/', 's'), canonicalFor('https://www.vallaryn.com/vallarian/blog', 's'));
+  assert.equal(canonicalFor('https://www.example.com/vallarian/blog/', 's'), canonicalFor('https://www.example.com/vallarian/blog', 's'));
   assert.equal(canonicalFor('https://client.example.com/blog', 's'), 'https://client.example.com/blog/s');
   assert.equal(canonicalFor('https://client.example.com/blog', 's', true), 'https://client.example.com/blog/s/');
   const seo = seoPass({ title: 'A title', description: 'd', site: 'https://client.example.com/blog', trailingSlash: true });

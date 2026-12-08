@@ -28,7 +28,7 @@ import { execFileSync } from 'node:child_process';
 import { openStore } from '../store.mjs';
 import { canonicalFor } from './seo.mjs';
 
-export const VALL_BASE = 'https://www.vallaryn.com/vallarian/blog';
+export const VALL_BASE = 'https://www.example.com/vallarian/blog';
 export const SITE_REPO_DEFAULT = join(homedir(), 'repos', 'your-site-repo');
 export const STORE_DEFAULT = join(homedir(), '.content-loop', 'store.db');
 // A CI bot's git identity — the kind Vercel will not match to a team account. Set CI_BOT_EMAIL to

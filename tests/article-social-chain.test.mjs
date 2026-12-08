@@ -11,7 +11,7 @@ import { sendApproved } from '../adapters/send.mjs';
 import { BRANDS } from '../brands.mjs';
 import { chainArticleToSocial, mediumImportChecklist } from '../articles/social-chain.mjs';
 
-const VALL_BASE = 'https://www.vallaryn.com/vallarian/blog';
+const VALL_BASE = 'https://www.example.com/vallarian/blog';
 const SOURCED = { claim: 'Etsy search cards carry no review counts.', source_url: 'https://example.com/etsu-cards', source_title: 'How Etsy search cards are built', retrieved_at: 1796500000000 };
 const KEY = 'test-key-not-a-secret';
 const dbAt = (n) => openStore(join('/tmp', `asc-${n}-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.db`));
@@ -95,7 +95,7 @@ test('refuses a forged published flag with no consumed approval', () => {
 });
 
 test('refuses a TBD canonical and a non-URL canonical', () => {
-  for (const bad of ['TBD: needs a blog route', 'not a url', `${'https://www.vallaryn.com'}`]) {
+  for (const bad of ['TBD: needs a blog route', 'not a url', `${'https://www.example.com'}`]) {
     const { articleStore, socialStore, articleId } = ready();
     const rec = articleStore.readItem(articleId).record;
     articleStore.writeItem(articleId, 'article', { ...rec, canonical_url: bad });

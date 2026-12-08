@@ -14,7 +14,7 @@ export const CANONICAL_TBD = 'TBD: needs a blog route';
 // emits /vallarian/blog/<slug>/ ; acme.example emits /blog/<slug> with no slash. Globex Gallery has no blog
 // route yet (TBD). An unlisted base keeps the no-slash form unless the brand config says otherwise.
 export const ROUTE_TRAILING_SLASH = {
-  'https://www.vallaryn.com/vallarian/blog': true,
+  'https://www.example.com/vallarian/blog': true,
   'https://www.acme.example/blog': false,
 };
 

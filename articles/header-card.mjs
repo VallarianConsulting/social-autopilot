@@ -59,7 +59,7 @@ export async function rasterizeHeaderCard({ svg, rasterize = null, loadSharp = n
     }
     let render;
     try { render = await loadRenderer(); } catch (e) {
-      return { ok: false, why: `no rasterizer: @resvg/resvg-js is not installed (run npm i in machinery/content-loop) (${String(e.message ?? e).slice(0, 120)}); refusing rather than faking an image` };
+      return { ok: false, why: `no rasterizer: @resvg/resvg-js is not installed (run npm i in the repo root) (${String(e.message ?? e).slice(0, 120)}); refusing rather than faking an image` };
     }
     const png = Buffer.from(render(svg));
     if (png.length === 0) return { ok: false, why: 'the rasterizer returned no image bytes' };

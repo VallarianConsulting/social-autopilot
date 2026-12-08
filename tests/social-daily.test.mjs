@@ -10,7 +10,7 @@ import { articleRun } from '../articles/lane.mjs';
 import { approve, publish } from '../publish.mjs';
 import { runDaily, topicFor } from '../social-daily.mjs';
 
-const CFG = { brands: ['vallarian'], article_brand_by_canonical: { 'vallaryn.com/vallarian': 'vallarian' }, topics: { vallarian: ['t0', 't1', 't2', 't3', 't4', 't5', 't6'] } };
+const CFG = { brands: ['vallarian'], article_brand_by_canonical: { 'example.com/vallarian': 'vallarian' }, topics: { vallarian: ['t0', 't1', 't2', 't3', 't4', 't5', 't6'] } };
 const KEY = 'test-key-not-a-secret';
 const SOURCED = { claim: 'Etsy search cards carry no review counts.', source_url: 'https://example.com/e', source_title: 'Etsy cards', retrieved_at: 1796500000000 };
 const ANGLES = (id) => [1, 2, 3].map((n) => ({ id: `a${n}`, hook: `hook ${id} ${n}`, why_it_matters: 'w', source_urls: ['https://example.com/e'] }));
@@ -38,7 +38,7 @@ function env({ failPropose = false } = {}) {
 const run = (e, extra = {}) => runDaily({ cfg: CFG, date: '2026-12-08', dir: e.dir, runner: e.runner, post: e.post, socialStore: e.socialStore, articleStore: e.articleStore, ...extra });
 
 function publishedArticle(articleStore) {
-  const r = articleRun({ store: articleStore, theme: 'first workflow', claims: [SOURCED], body: 'One workflow beats five tools [1].', title: 'First workflow', description: 'd', site: 'https://www.vallaryn.com/vallarian/blog' });
+  const r = articleRun({ store: articleStore, theme: 'first workflow', claims: [SOURCED], body: 'One workflow beats five tools [1].', title: 'First workflow', description: 'd', site: 'https://www.example.com/vallarian/blog' });
   assert.equal(r.ok, true, r.why);
   const approval = approve(articleStore, r.prep.gate_payload, KEY);
   assert.equal(publish(articleStore, { payload: r.prep.gate_payload, approval, key: KEY, dryRun: false }).ok, true);
@@ -84,7 +84,7 @@ test('a published article without a social item is picked up once and only once'
 
 test('an unpublished article is not chained', async () => {
   const e = env();
-  articleRun({ store: e.articleStore, theme: 'x', claims: [SOURCED], body: 'b [1].', title: 'T', description: 'd', site: 'https://www.vallaryn.com/vallarian/blog' });
+  articleRun({ store: e.articleStore, theme: 'x', claims: [SOURCED], body: 'b [1].', title: 'T', description: 'd', site: 'https://www.example.com/vallarian/blog' });
   await run(e);
   assert.equal(e.calls.filter((c) => c[1] === '--item').length, 0);
 });

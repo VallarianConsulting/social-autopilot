@@ -26,7 +26,7 @@ import { postJsonFromRecord, publishItem } from '../articles/vallarian-publish.m
 const tmp = (name) => join('/tmp', `vallarian-publish-${name}-${process.pid}-${Date.now()}`);
 const storeAt = (name) => openStore(join('/tmp', `vp-${name}-${process.pid}-${Date.now()}.db`));
 const SOURCED = { claim: 'Etsy search cards carry no review counts.', source_url: 'https://example.com/etsu-cards', source_title: 'How Etsy search cards are built', retrieved_at: 1796500000000 };
-const VALL_BASE = 'https://www.vallaryn.com/vallarian/blog';
+const VALL_BASE = 'https://www.example.com/vallarian/blog';
 
 const vallarianRun = (store, over = {}) => articleRun({
   store, theme: 'first workflow to automate', claims: [SOURCED],
