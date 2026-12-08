@@ -1,0 +1,33 @@
+{
+  "_note": "Palettes as data. vallarian is the house palette; acme and globex are sample palettes for illustration (fictional colours). `font` is what the card renders with (fonts/ holds Inter and JetBrains Mono).",
+  "vallarian": {
+    "name": "VALLARIAN",
+    "bg": "#000000",
+    "accent": "#22D3EE",
+    "accent2": "#F59E0B",
+    "text": "#E6F7FF",
+    "muted": "#A1A1A6",
+    "font": "Inter",
+    "mono": "JetBrains Mono"
+  },
+  "acme": {
+    "name": "ACME COURSES",
+    "bg": "#000000",
+    "accent": "#E08A4A",
+    "accent2": "#6BA3BE",
+    "text": "#F5F0EB",
+    "muted": "#A6A29F",
+    "font": "Inter",
+    "mono": "JetBrains Mono"
+  },
+  "globex": {
+    "name": "GLOBEX GALLERY",
+    "bg": "#12100E",
+    "accent": "#43D5DC",
+    "accent2": "#FFB97E",
+    "text": "#F1EBE4",
+    "muted": "#A8A29B",
+    "font": "Inter",
+    "mono": "JetBrains Mono"
+  }
+}

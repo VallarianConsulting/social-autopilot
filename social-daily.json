@@ -1,0 +1,26 @@
+{
+  "brands": [
+    "vallarian"
+  ],
+  "article_brand_by_canonical": {
+    "vallaryn.com/vallarian": "vallarian",
+    "acme.example": "acme",
+    "globex.example": "globex"
+  },
+  "topics": {
+    "vallarian": [
+      "AI automation for small business: where it pays off first",
+      "AI agents in operations: what actually works",
+      "workflow automation wins for founders",
+      "AI governance and human approval in business workflows",
+      "customer support automation with AI",
+      "small business AI adoption mistakes to avoid",
+      "AI tools for sales and follow-up"
+    ]
+  },
+  "article_brands": [
+    "vallarian",
+    "acme",
+    "globex"
+  ]
+}
