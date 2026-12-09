@@ -7,9 +7,15 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { clientIndex } from './client.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const BRANDS = JSON.parse(readFileSync(join(HERE, 'brand-palettes.json'), 'utf8'));
+// Palettes are not hardcoded: each client config file carries its brand palette (client.mjs).
+// brandPalettes() indexes them by client name; a caller with its own client dir passes a palette
+// straight into buildSvg/media instead.
+export function brandPalettes(deps = {}) {
+  return Object.fromEntries(Object.entries(clientIndex(deps)).map(([k, c]) => [k, { ...c.brand.palette, name: c.brand.name }]));
+}
 export const SIZES = {
   instagram: { width: 1080, height: 1350 },
   x: { width: 1200, height: 675 },
@@ -56,8 +62,8 @@ export function fitHook(text, { width, height, maxFont = 76, minFont = 28 }) {
   return { fontSize: fs, lines, margin, lineHeight: fs * LINE_H };
 }
 
-export function buildSvg({ hook, source, brand = 'vallarian', platform = 'x' }) {
-  const b = BRANDS[brand]; const size = SIZES[platform];
+export function buildSvg({ hook, source, brand = 'vallarian', palette, platform = 'x' }) {
+  const b = palette ?? brandPalettes()[brand]; const size = SIZES[platform];
   if (!b) throw new Error(`unknown brand: ${brand}`);
   if (!size) throw new Error(`unknown platform: ${platform}`);
   const { width: W, height: H } = size;
@@ -86,7 +92,7 @@ function fontOptions(fontDir) {
 }
 
 /** One item in, a PNG card out. Hook = item.hook, else the first line of record.tuned/draft. */
-export function media(store, item, { brand = 'vallarian', platform = 'x', outDir = join(HERE, 'out'), fontDir = join(HERE, 'fonts') } = {}) {
+export function media(store, item, { brand = 'vallarian', palette, platform = 'x', outDir = join(HERE, 'out'), fontDir = join(HERE, 'fonts') } = {}) {
   const stored = store.readItem(item.id);
   const record = { ...(stored?.record ?? {}), ...(item.record ?? {}) };
   // record.tuned is per platform ({[platform]: {text}}) and record.draft is {text, claims} since the social text steps
@@ -98,7 +104,7 @@ export function media(store, item, { brand = 'vallarian', platform = 'x', outDir
   const source = hostOf(picked?.source_urls?.[0] ?? record.sources?.[0]?.url);
   const size = SIZES[platform];
   if (!size) return { ok: false, why: `unknown platform: ${platform}` };
-  const png = new Resvg(buildSvg({ hook, source, brand, platform }), { font: fontOptions(fontDir) }).render().asPng();
+  const png = new Resvg(buildSvg({ hook, source, brand, palette, platform }), { font: fontOptions(fontDir) }).render().asPng();
   mkdirSync(outDir, { recursive: true });
   const path = join(outDir, `${item.id}-${platform}.png`);
   writeFileSync(path, png);

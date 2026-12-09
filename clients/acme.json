@@ -1,0 +1,24 @@
+{
+  "client": "acme",
+  "brand": {
+    "name": "Acme Courses",
+    "tone": "friendly, encouraging, practical; a patient tutor who celebrates small wins",
+    "audience": "adults learning a new language who want to speak with confidence",
+    "banned_words": ["guaranteed", "fluent in days", "hack", "effortless"],
+    "palette": {
+      "bg": "#000000",
+      "accent": "#E08A4A",
+      "accent2": "#6BA3BE",
+      "text": "#F5F0EB",
+      "muted": "#A6A29F",
+      "font": "Inter",
+      "mono": "JetBrains Mono"
+    }
+  },
+  "networks": [
+    { "key_env": "ACME_IG_NETWORK", "needs_media": true, "media": true },
+    { "key_env": "ACME_FB_NETWORK", "media": true },
+    { "key_env": "ACME_X_NETWORK", "x": true }
+  ],
+  "webhook": { "env": "MAKE_ACME_WEBHOOK" }
+}

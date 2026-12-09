@@ -14,16 +14,26 @@ import { openStore } from './store.mjs';
 import { find, angles, pickAngle, draft, tune } from './steps.mjs';
 import { newsReader } from './reader.mjs';
 import { localLlm } from './llm.mjs';
-import { getBrand } from './brands.mjs';
+import { clientIndex, clientFor, networkKeys } from './client.mjs';
 import { media, hostCard } from './media.mjs';
 import { newApproval, contentHash } from './approval.mjs';
 import { sendApproved } from './adapters/send.mjs';
 
-export const BRAND_NETWORKS = {
-  vallarian: ['vallarian_li', 'owner_li'],
-  acme: ['acme_ig', 'acme_fb', 'x'],
-  globex: ['globex_fb'],
-};
+// Brand, networks, palette and webhook are not hardcoded here: each client's config file
+// (clients/*.json, see client.mjs) carries them. CLIENTS_DIR (or deps.clientsDir) points at the
+// directory of client files this lane serves.
+/** The client config for a brand key, or null. */
+export function clientForBrand(brandKey, deps = {}) {
+  return clientFor(clientIndex(deps), brandKey);
+}
+
+/** Resolve a client's network keys from the env names its config declares. {networks, why}. */
+export function networksFor(client) {
+  const keys = networkKeys(client);
+  const missing = keys.filter((k) => !k.key).map((k) => k.key_env);
+  if (missing.length) return { networks: [], why: `client "${client.client}" network key env ${missing.join(', ')} is not set` };
+  return { networks: keys.map((k) => k.key), why: null };
+}
 
 /** Network key -> platform rules/card size. *_li linkedin, *_ig instagram, *_fb facebook, x x. */
 export function platformFor(network) {
@@ -49,7 +59,7 @@ const fail = (why) => ({ ok: false, why });
 
 export async function propose({ brand, topic }, deps = {}) {
   const { dir, store, date } = ctx(deps);
-  if (!BRAND_NETWORKS[brand] || !getBrand(brand)) return fail(`unknown brand "${brand}"; known: ${Object.keys(BRAND_NETWORKS).join(', ')}`);
+  if (!clientForBrand(brand, deps)) return fail(`no client config for brand "${brand}"; add clients/<name>.json or point CLIENTS_DIR at the client files`);
   if (!String(topic ?? '').trim()) return fail('propose needs --topic');
   const file = join(dir, `proposals-${date}.json`);
   const body = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { date, proposals: [] };
@@ -84,7 +94,7 @@ export async function proposeItem({ item: id }, deps = {}) {
   const { store } = ctx(deps);
   const rec = readRec(store, id);
   if (!rec) return fail(`no item "${id}"`);
-  if (!BRAND_NETWORKS[rec.brand]) return fail(`item "${id}" has no known brand`);
+  if (!clientForBrand(rec.brand, deps)) return fail(`item "${id}" has no client config (brand "${rec.brand}")`);
   const a = await angles(store, { id, kind: 'post' }, { llm: deps.llm ?? localLlm() });
   if (!a.ok) return fail(`angles: ${a.why}`);
   const r = readRec(store, id);
@@ -97,9 +107,12 @@ export async function prepare({ item: id, angle, videoUrl }, deps = {}) {
   const rec0 = readRec(store, id);
   if (!rec0) return fail(`no item "${id}"; run propose first`);
   const brandKey = rec0.brand;
-  const brand = getBrand(brandKey);
-  const networks = BRAND_NETWORKS[brandKey];
-  if (!brand || !networks) return fail(`item "${id}" has no known brand (got "${brandKey}")`);
+  const client = clientForBrand(brandKey, deps);
+  if (!client) return fail(`item "${id}" has no client config (got "${brandKey}")`);
+  const brand = client.brand;
+  const nf = networksFor(client);
+  if (nf.why) return fail(nf.why);
+  const networks = nf.networks;
   if (videoUrl && !/^https:\/\/\S+$/.test(videoUrl)) return fail('--video-url must be a public https URL');
   const llm = deps.llm ?? localLlm();
   const it = { id, kind: 'post' };
@@ -131,7 +144,7 @@ export async function prepare({ item: id, angle, videoUrl }, deps = {}) {
     const host = deps.host ?? ((a) => hostCard({ ...a, fetchImpl: deps.fetchImpl ?? fetch }));
     const urls = {};
     for (const platform of platforms) {
-      const m = media(store, { id, kind: 'post', hook: picked.hook }, { brand: brandKey, platform, outDir: deps.outDir ?? join(dir, 'out'), fontDir: deps.fontDir });
+      const m = media(store, { id, kind: 'post', hook: picked.hook }, { brand: brandKey, palette: client.brand.palette, platform, outDir: deps.outDir ?? join(dir, 'out'), fontDir: deps.fontDir });
       if (!m.ok) return stop(`card for ${platform}: ${m.why}`);
       const h = await host({ path: m.media.path, itemId: id, platform });
       if (!h.ok) return stop(`card for ${platform} not hosted: ${h.why}`);
@@ -200,8 +213,10 @@ export async function send({ item: id, live = false }, deps = {}) {
   const approval = unspentFor(store, id, hash);
   if (!approval) return fail('no approval for this item');
   const key = deps.key ?? readFileSync(deps.keyFile ?? join(dir, 'approval.key'), 'utf8').trim();
+  const client = clientForBrand(rec.brand ?? payload.target_account, deps);
+  if (!client) return fail(`no client config for brand "${rec.brand ?? payload.target_account}"`);
   const networks = Object.keys(payload.captions);
-  const res = await sendApproved(store, { payload, approval, key, networks, dryRun: !live, fetchImpl: deps.fetchImpl ?? fetch, ...(deps.getWebhookUrl ? { getWebhookUrl: deps.getWebhookUrl } : {}), ...(deps.runXPost ? { runXPost: deps.runXPost } : {}) });
+  const res = await sendApproved(store, { payload, approval, key, networks, client, dryRun: !live, fetchImpl: deps.fetchImpl ?? fetch, ...(deps.getWebhookUrl ? { getWebhookUrl: deps.getWebhookUrl } : {}), ...(deps.runXPost ? { runXPost: deps.runXPost } : {}) });
   return { ...res, approval_id: approval.id, approved_by: approval.approved_by ?? null, approved_at: approval.approved_at_iso ?? null };
 }
 

@@ -1,0 +1,22 @@
+{
+  "client": "globex",
+  "brand": {
+    "name": "Globex Gallery",
+    "tone": "warm, visual, quietly confident; speaks about art and rooms rather than features",
+    "audience": "people who love art and want it on their walls and in their homes",
+    "banned_words": ["cheap", "bargain", "must-have", "viral"],
+    "palette": {
+      "bg": "#12100E",
+      "accent": "#43D5DC",
+      "accent2": "#FFB97E",
+      "text": "#F1EBE4",
+      "muted": "#A8A29B",
+      "font": "Inter",
+      "mono": "JetBrains Mono"
+    }
+  },
+  "networks": [
+    { "key_env": "GLOBEX_FB_NETWORK", "media": true }
+  ],
+  "webhook": { "env": "MAKE_GLOBEX_WEBHOOK" }
+}

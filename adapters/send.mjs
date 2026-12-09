@@ -4,35 +4,18 @@
 //      X text <= 280) BEFORE the approval is spent, so a bad payload does not burn an approval
 //   3. dryRun (the DEFAULT) stops here and returns what WOULD be sent
 //   4. only then publish(dryRun:false) spends the approval, and each network gets ONE request with ITS caption.
-import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
+// The networks and the webhook are NOT hardcoded: they come from the client config (client.mjs).
+// needsMedia: Instagram requires a public media_url; LinkedIn company takes media too (Make route);
+// without a media_url each network falls back to a text/link post. Which is which is the config's call.
 import { publish } from '../publish.mjs';
+import { networkSpecFor, webhookUrlFor } from '../client.mjs';
 import { buildXEntry, postToX } from './x.mjs';
 
-// Make "Social poster" network keys. needsMedia: Instagram requires a public media_url; LinkedIn company now takes media too (Make route, 12-07); without a media_url each network falls back to a text/link post.
-export const NETWORKS = {
-  acme_ig: { needsMedia: true, media: true },
-  acme_fb: { media: true },
-  globex_fb: { media: true },
-  vallarian_li: { media: true },
-  owner_li: { media: true },
-  x: { x: true },
-};
-
-export function defaultGetWebhookUrl() {
-  if (process.env.MAKE_SOCIAL_POSTER_WEBHOOK) return process.env.MAKE_SOCIAL_POSTER_WEBHOOK;
-  const helper = process.env.SECRETS_HELPER;
-  if (!helper) return null;
-  try {
-    return execFileSync(helper, ['get', 'MAKE_SOCIAL_POSTER_WEBHOOK'], { encoding: 'utf8' }).trim() || null;
-  } catch { return null; }
-}
-
-function plan(payload, networks, getWebhookUrl) {
+function plan(payload, networks, getWebhookUrl, client) {
   const out = [];
   for (const n of networks) {
-    const spec = NETWORKS[n];
-    if (!spec) return { why: `unknown network: ${n}` };
+    const spec = networkSpecFor(client, n);
+    if (!spec) return { why: `unknown network: ${n}; it is not in the client config` };
     const caption = payload.captions?.[n];
     if (!caption) return { why: `no caption for network ${n}; each network needs its own tuned caption` };
     if (spec.x) {
@@ -50,14 +33,16 @@ function plan(payload, networks, getWebhookUrl) {
   return { items: out };
 }
 
-export async function sendApproved(store, { payload, approval, key, network, networks, dryRun = true, fetchImpl = fetch, getWebhookUrl = defaultGetWebhookUrl, runXPost } = {}) {
+export async function sendApproved(store, { payload, approval, key, network, networks, client, dryRun = true, fetchImpl = fetch, getWebhookUrl, runXPost } = {}) {
   const nets = networks ?? (network ? [network] : []);
   if (!nets.length) return { ok: false, why: 'no network named' };
+  if (!client) return { ok: false, why: 'no client config: the networks and the webhook come from it (loadClient)' };
 
   const gate = publish(store, { payload, approval, key, dryRun: true });
   if (!gate.ok) return { ok: false, why: gate.why, sent: [] };
 
-  const p = plan(payload, nets, getWebhookUrl);
+  const getWh = getWebhookUrl ?? (() => webhookUrlFor(client));
+  const p = plan(payload, nets, getWh, client);
   if (p.why) return { ok: false, why: p.why, sent: [] };
 
   if (dryRun) {
@@ -67,7 +52,7 @@ export async function sendApproved(store, { payload, approval, key, network, net
   const real = publish(store, { payload, approval, key, dryRun: false });
   if (!real.ok || real.dry_run) return { ok: false, why: real.why ?? 'the gate did not allow a real send', sent: [] };
 
-  const url = getWebhookUrl();
+  const url = getWh();
   const results = [];
   for (const i of p.items) {
     try {

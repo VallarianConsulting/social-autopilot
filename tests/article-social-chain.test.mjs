@@ -9,7 +9,12 @@ import { approve, publish } from '../publish.mjs';
 import { find, angles, pickAngle, draft, tune } from '../steps.mjs';
 import { sendApproved } from '../adapters/send.mjs';
 import { BRANDS } from '../brands.mjs';
+import { clientForBrand } from '../social-run.mjs';
 import { chainArticleToSocial, mediumImportChecklist } from '../articles/social-chain.mjs';
+
+// The vallarian sample client resolves its network keys from these env names.
+process.env.VALLARIAN_LI_NETWORK = 'vallarian_li';
+process.env.OWNER_LI_NETWORK = 'owner_li';
 
 const VALL_BASE = 'https://www.example.com/vallarian/blog';
 const SOURCED = { claim: 'Etsy search cards carry no review counts.', source_url: 'https://example.com/etsu-cards', source_title: 'How Etsy search cards are built', retrieved_at: 1796500000000 };
@@ -183,11 +188,11 @@ test('END TO END: chained item -> angles/pick/draft/tune (stub llm) -> approve -
   const t1 = await tune(socialStore, item(), { platform: 'x', llm, brand });
   assert.equal(t1.ok, true, t1.why);
   const rec = socialStore.readItem(id).record;
-  const payload = { item_id: id, text: rec.draft, links: [canonical], target_account: 'vallarian', scheduled_at: null, media_type: 'photo', captions: { vallarian_li: rec.draft, x: rec.tuned.x.text } };
+  const payload = { item_id: id, text: rec.draft, links: [canonical], target_account: 'vallarian', scheduled_at: null, media_type: 'photo', captions: { vallarian_li: rec.draft, owner_li: rec.draft } };
   const approval = approve(socialStore, payload, KEY);
   let calls = 0;
   const fetchImpl = async () => { calls += 1; return { ok: true, status: 200 }; };
-  const res = await sendApproved(socialStore, { payload, approval, key: KEY, networks: ['vallarian_li', 'x'], dryRun: true, fetchImpl, getWebhookUrl: () => 'https://hook.invalid/x' });
+  const res = await sendApproved(socialStore, { payload, approval, key: KEY, networks: ['vallarian_li', 'owner_li'], client: clientForBrand('vallarian'), dryRun: true, fetchImpl, getWebhookUrl: () => 'https://hook.invalid/x' });
   assert.equal(res.ok, true, res.why);
   assert.equal(res.dry_run, true); assert.deepEqual(res.sent, []);
   assert.equal(calls, 0);
