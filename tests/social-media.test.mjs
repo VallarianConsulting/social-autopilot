@@ -10,6 +10,13 @@ import { openStore } from '../store.mjs';
 import { approve } from '../publish.mjs';
 import { fitHook, buildSvg, media, hostCard, SIZES } from '../media.mjs';
 import { sendApproved } from '../adapters/send.mjs';
+import { clientForBrand } from '../social-run.mjs';
+
+// The acme sample client resolves its network keys from these env names.
+process.env.ACME_IG_NETWORK = 'acme_ig';
+process.env.ACME_FB_NETWORK = 'acme_fb';
+process.env.ACME_X_NETWORK = 'x';
+const ACME = clientForBrand('acme');
 
 // Hermetic Supabase config for the hostCard tests (the code reads these from env).
 process.env.SUPABASE_URL = 'https://test-project.supabase.co';
@@ -106,7 +113,7 @@ test('an upload that never serves a 200 public URL is not returned', async () =>
 
 // ---- approved-only sending ----
 const WEBHOOK = 'https://hook.invalid/abc';
-const base = (over) => ({ key: KEY, fetchImpl: stubFetch(), getWebhookUrl: () => WEBHOOK, ...over });
+const base = (over) => ({ key: KEY, client: ACME, fetchImpl: stubFetch(), getWebhookUrl: () => WEBHOOK, ...over });
 
 test('no approval: nothing is sent, reason returned', async () => {
   const f = stubFetch();
@@ -126,7 +133,7 @@ test('edited after approval: nothing is sent', async () => {
 test('dry run (the default) sends nothing and does not spend the approval', async () => {
   const f = stubFetch();
   const approval = approve(store, payload(), KEY);
-  const r = await sendApproved(store, { payload: payload(), approval, key: KEY, networks: ['acme_ig', 'x'], fetchImpl: f, getWebhookUrl: () => WEBHOOK });
+  const r = await sendApproved(store, { payload: payload(), approval, key: KEY, client: ACME, networks: ['acme_ig', 'x'], fetchImpl: f, getWebhookUrl: () => WEBHOOK });
   assert.equal(r.ok, true); assert.equal(r.dry_run, true);
   assert.equal(f.calls.length, 0);
   assert.equal(store.isSpent(approval.id), false);
@@ -136,22 +143,22 @@ test('dry run (the default) sends nothing and does not spend the approval', asyn
 test('real send: one request per network, each with its own caption; approval spent once', async () => {
   const f = stubFetch();
   const approval = approve(store, payload(), KEY);
-  const nets = ['acme_ig', 'acme_fb', 'globex_fb', 'vallarian_li', 'owner_li'];
+  const nets = ['acme_ig', 'acme_fb'];
   const r = await sendApproved(store, base({ payload: payload(), approval, networks: nets, dryRun: false, fetchImpl: f }));
   assert.equal(r.ok, true);
-  assert.equal(f.calls.length, 5);
+  assert.equal(f.calls.length, 2);
   const bodies = f.calls.map((c) => JSON.parse(c.body));
   assert.ok(f.calls.every((c) => c.url === WEBHOOK && c.method === 'POST'));
   for (const [i, n] of nets.entries()) {
     assert.deepEqual(bodies[i].networks, [n]);
     assert.equal(bodies[i].caption, payload().captions[n]);
     assert.equal(bodies[i].link, 'https://example.invalid/post');
+    assert.equal(bodies[i].media_url, PNG_URL, `${n} takes the hosted card`);
   }
-  assert.equal(bodies[0].media_type, 'photo'); assert.equal(bodies[0].media_url, PNG_URL);
-  assert.equal(bodies[3].media_url, PNG_URL, 'vallarian_li takes media now (Make route 12-07)');
+  assert.equal(bodies[0].media_type, 'photo');
   assert.equal(store.isSpent(approval.id), true);
   const again = await sendApproved(store, base({ payload: payload(), approval, networks: nets, dryRun: false, fetchImpl: f }));
-  assert.equal(again.ok, false); assert.equal(f.calls.length, 5);
+  assert.equal(again.ok, false); assert.equal(f.calls.length, 2);
 });
 
 test('an instagram post with no hosted media is refused before the approval is spent', async () => {
@@ -178,7 +185,7 @@ test('an unknown network, or one with no caption, is refused and sends nothing',
 test('a missing webhook URL sends nothing', async () => {
   const f = stubFetch();
   const approval = approve(store, payload(), KEY);
-  const r = await sendApproved(store, { payload: payload(), approval, key: KEY, networks: ['acme_fb'], dryRun: false, fetchImpl: f, getWebhookUrl: () => null });
+  const r = await sendApproved(store, { payload: payload(), approval, key: KEY, client: ACME, networks: ['acme_fb'], dryRun: false, fetchImpl: f, getWebhookUrl: () => null });
   assert.equal(r.ok, false); assert.match(r.why, /webhook/i);
   assert.equal(f.calls.length, 0);
 });
@@ -190,9 +197,9 @@ test('X: the entry carries approval fields and the card; real mode runs x_post, 
   assert.ok(entry.approved_by && entry.approved_at);
   const runs = [];
   const runner = async (args) => { runs.push(args); return { code: 0, out: 'POSTED id=1' }; };
-  const dry = await sendApproved(store, { payload: payload(), approval, key: KEY, networks: ['x'], runXPost: runner });
+  const dry = await sendApproved(store, { payload: payload(), approval, key: KEY, client: ACME, networks: ['x'], runXPost: runner });
   assert.equal(runs.length, 0); assert.equal(dry.dry_run, true);
-  const real = await sendApproved(store, { payload: payload(), approval, key: KEY, networks: ['x'], dryRun: false, runXPost: runner, fetchImpl: stubFetch() });
+  const real = await sendApproved(store, { payload: payload(), approval, key: KEY, client: ACME, networks: ['x'], dryRun: false, runXPost: runner, fetchImpl: stubFetch() });
   assert.equal(real.ok, true); assert.equal(runs.length, 1);
   assert.ok(!runs[0].includes('--dry-run'));
 });
@@ -201,7 +208,7 @@ test('X text over 280 characters is refused before anything runs', async () => {
   const p = payload({ captions: { x: 'a'.repeat(281) } });
   const approval = approve(store, p, KEY);
   const runs = [];
-  const r = await sendApproved(store, { payload: p, approval, key: KEY, networks: ['x'], dryRun: false, runXPost: async (a) => { runs.push(a); return { code: 0, out: '' }; } });
+  const r = await sendApproved(store, { payload: p, approval, key: KEY, client: ACME, networks: ['x'], dryRun: false, runXPost: async (a) => { runs.push(a); return { code: 0, out: '' }; } });
   assert.equal(r.ok, false); assert.equal(runs.length, 0);
   assert.equal(store.isSpent(approval.id), false);
 });
@@ -225,12 +232,12 @@ test('media credits the picked angle\'s source and reads the per-platform tuned 
   assert.equal(r.media.hook, 'Hook line from the tuned post');
 });
 
-test('media_by_network: each network gets its own card URL; vallarian_li now accepts media', async () => {
+test('media_by_network: each network gets its own card URL', async () => {
   const f = stubFetch();
-  const p = payload({ media: undefined, media_by_network: { acme_ig: 'https://h.invalid/ig.png', vallarian_li: 'https://h.invalid/li.png' } });
+  const p = payload({ media: undefined, media_by_network: { acme_ig: 'https://h.invalid/ig.png', acme_fb: 'https://h.invalid/fb.png' } });
   const approval = approve(store, p, KEY);
-  const r = await sendApproved(store, base({ payload: p, approval, networks: ['acme_ig', 'vallarian_li'], dryRun: true, fetchImpl: f }));
+  const r = await sendApproved(store, base({ payload: p, approval, networks: ['acme_ig', 'acme_fb'], dryRun: true, fetchImpl: f }));
   assert.equal(r.ok, true, r.why);
   assert.equal(r.would_send.find((w) => w.network === 'acme_ig').body.media_url, 'https://h.invalid/ig.png');
-  assert.equal(r.would_send.find((w) => w.network === 'vallarian_li').body.media_url, 'https://h.invalid/li.png');
+  assert.equal(r.would_send.find((w) => w.network === 'acme_fb').body.media_url, 'https://h.invalid/fb.png');
 });

@@ -13,7 +13,7 @@ import { contentHash, signPayload } from '../approval.mjs';
 import { gatePayloadFromRecord } from '../articles/adapters/common.mjs';
 import { renderHeaderCard, rasterizeHeaderCard } from '../articles/header-card.mjs';
 
-const KEY = 'test-approval-key';
+const KEY = 'test-key-not-a-secret';
 const SOURCED = { claim: 'Etsy search cards carry no review counts.', source_url: 'https://example.com/etsy-cards', source_title: 'How Etsy search cards are built', retrieved_at: 1796500000000 };
 const storeAt = (n) => openStore(`/tmp/client-adapters-${n}-${process.pid}-${Date.now()}.db`);
 

@@ -1,0 +1,24 @@
+{
+  "client": "vallarian",
+  "brand": {
+    "name": "Vallarian",
+    "tone": "plain-spoken, concrete, no hype; an engineer explaining to a busy owner what it means for their business",
+    "audience": "small business owners who want practical AI engineering without jargon",
+    "ai_topics": true,
+    "banned_words": ["revolutionary", "game-changer", "synergy", "unlock", "disrupt", "leverage"],
+    "palette": {
+      "bg": "#000000",
+      "accent": "#22D3EE",
+      "accent2": "#F59E0B",
+      "text": "#E6F7FF",
+      "muted": "#A1A1A6",
+      "font": "Inter",
+      "mono": "JetBrains Mono"
+    }
+  },
+  "networks": [
+    { "key_env": "VALLARIAN_LI_NETWORK", "media": true },
+    { "key_env": "OWNER_LI_NETWORK", "media": true }
+  ],
+  "webhook": { "env": "MAKE_SOCIAL_POSTER_WEBHOOK" }
+}

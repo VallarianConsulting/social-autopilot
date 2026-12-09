@@ -8,7 +8,16 @@ import { join } from 'node:path';
 import { readFileSync, existsSync } from 'node:fs';
 
 import { openStore } from '../store.mjs';
-import { BRAND_NETWORKS, platformFor, propose, prepare, approveCmd, send } from '../social-run.mjs';
+import { platformFor, networksFor, clientForBrand, propose, prepare, approveCmd, send } from '../social-run.mjs';
+import { clientIndex, clientFor, networkKeys } from '../client.mjs';
+
+// The sample client configs resolve their network keys from env NAMES; set them for these tests.
+process.env.VALLARIAN_LI_NETWORK = 'vallarian_li';
+process.env.OWNER_LI_NETWORK = 'owner_li';
+process.env.ACME_IG_NETWORK = 'acme_ig';
+process.env.ACME_FB_NETWORK = 'acme_fb';
+process.env.ACME_X_NETWORK = 'x';
+process.env.GLOBEX_FB_NETWORK = 'globex_fb';
 
 const KEY = 'test-key-not-a-secret';
 const SRC = [
@@ -57,10 +66,15 @@ function makeLlm(tick, { badPlatform } = {}) {
   };
 }
 
-test('brand to networks map and network to platform rules', () => {
-  assert.deepEqual(BRAND_NETWORKS.vallarian, ['vallarian_li', 'owner_li']);
-  assert.deepEqual(BRAND_NETWORKS.acme, ['acme_ig', 'acme_fb', 'x']);
-  assert.deepEqual(BRAND_NETWORKS.globex, ['globex_fb']);
+test('client configs carry the brand-to-network maps; platform rules come from key suffixes', () => {
+  const idx = clientIndex();
+  const keysOf = (b) => networksFor(clientFor(idx, b)).networks;
+  assert.deepEqual(keysOf('vallarian'), ['vallarian_li', 'owner_li']);
+  assert.deepEqual(keysOf('acme'), ['acme_ig', 'acme_fb', 'x']);
+  assert.deepEqual(keysOf('globex'), ['globex_fb']);
+  // and the keys resolve from the env NAMES the configs declare, never from values in the files
+  const env = { VALLARIAN_LI_NETWORK: 'vallarian_li', OWNER_LI_NETWORK: 'owner_li', ACME_IG_NETWORK: 'acme_ig', ACME_FB_NETWORK: 'acme_fb', ACME_X_NETWORK: 'x', GLOBEX_FB_NETWORK: 'globex_fb' };
+  assert.deepEqual(networkKeys(clientFor(idx, 'acme'), env).map((n) => n.key), ['acme_ig', 'acme_fb', 'x']);
   assert.equal(platformFor('vallarian_li'), 'linkedin');
   assert.equal(platformFor('owner_li'), 'linkedin');
   assert.equal(platformFor('acme_ig'), 'instagram');
